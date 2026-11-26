@@ -1,0 +1,13 @@
+{
+  "name": "tiki-turbo-4d-render",
+  "version": "1.0.0",
+  "description": "8-Player 4D Beach Buggy Arcade Racer with Unique Tracks, Special Skills & Render WebSocket Hosting",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.4"
+  }
+}

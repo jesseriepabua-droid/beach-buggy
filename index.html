@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TIKI TURBO 4D — 8-Player Island & World Buggy Racing</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <!-- MAIN MENU OVERLAY -->
+  <div id="menuScreen" class="overlay">
+    <div class="card hero-card">
+      <div class="badge">4D DYNAMIC WEATHER & TIME • 8 PLAYERS • 5 UNIQUE TRACKS • 6 SKILL BUGGIES</div>
+      <h1>🏝️ TIKI TURBO 4D</h1>
+      <p class="subtitle">Realistic PBR Terrain, Dynamic 4D Sun-to-Storm Weather Shifts, Drift Suspension & Vehicle Special Skills</p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="playerName">Driver Callsign</label>
+          <input id="playerName" type="text" maxlength="15" placeholder="Enter your name..." value="IslandRacer" />
+        </div>
+        <div class="form-group">
+          <label for="trackSelect">Select Race Track (5 Worlds)</label>
+          <select id="trackSelect">
+            <option value="coconutCove">1. Coconut Cove Beach (Tropical Ocean & Palms)</option>
+            <option value="magmaCaldera">2. Magma Caldera Volcano (Lava Rivers & Obsidian)</option>
+            <option value="neonHarbor">3. Neon Cyber Harbor (Night Docks & Holograms)</option>
+            <option value="glacierLagoon">4. Glacier Ice Lagoon (Snow Peaks & Frozen Crystals)</option>
+            <option value="jungleTemple">5. Tiki Jungle Ruins (Ancient Stone & Waterfall)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Choose Your Buggy & Special Skill (<kbd>S</kbd>)</label>
+        <div class="buggy-grid" id="buggySelector">
+          <button class="buggy-card selected" data-buggy="blaze">
+            <div class="swatch" style="background:#ff4d2e"></div>
+            <strong>Volcano Blaze</strong>
+            <span>Skill: Nitro Eruption + 3 Lava Mines</span>
+          </button>
+          <button class="buggy-card" data-buggy="phantom">
+            <div class="swatch" style="background:#8b5cf6"></div>
+            <strong>Tiki Phantom</strong>
+            <span>Skill: Phase Warp Teleport + Ghost Cloak</span>
+          </button>
+          <button class="buggy-card" data-buggy="crusher">
+            <div class="swatch" style="background:#10b981"></div>
+            <strong>Coconut Crusher</strong>
+            <span>Skill: 3D Seismic Shockwave Blast</span>
+          </button>
+          <button class="buggy-card" data-buggy="tide">
+            <div class="swatch" style="background:#0ea5e9"></div>
+            <strong>Tsunami Tide</strong>
+            <span>Skill: Hydro Surge + Giant Crab Oil Slick</span>
+          </button>
+          <button class="buggy-card" data-buggy="volt">
+            <div class="swatch" style="background:#eab308"></div>
+            <strong>Thunder Buggy</strong>
+            <span>Skill: EMP Lightning Zap (Hits Leader Ahead)</span>
+          </button>
+          <button class="buggy-card" data-buggy="sandstorm">
+            <div class="swatch" style="background:#f97316"></div>
+            <strong>Dune Viper</strong>
+            <span>Skill: Sand Vortex Pull + Turbo Surge</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="createBtn" class="btn primary">Create Host Room</button>
+        <div class="join-box">
+          <input id="roomCodeInput" type="text" maxlength="5" placeholder="CODE" />
+          <button id="joinBtn" class="btn secondary">Join Game</button>
+        </div>
+      </div>
+      <p id="menuError" class="error-text"></p>
+
+      <div class="controls-bar">
+        <span><kbd>SPACE</kbd> / <kbd>W</kbd> Drive</span>
+        <span><kbd>S</kbd> Special Skill / Item</span>
+        <span><kbd>A</kbd> / <kbd>D</kbd> Steer</span>
+        <span><kbd>SHIFT</kbd> / <kbd>B</kbd> Brake / Reverse</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOBBY OVERLAY -->
+  <div id="lobbyScreen" class="overlay hidden">
+    <div class="card lobby-card">
+      <div class="lobby-header">
+        <div>
+          <span class="label-sm">SHARE THIS 5-LETTER GAME CODE OR LINK</span>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="code-display" id="lobbyCode">-----</div>
+            <button id="copyLinkBtn" class="btn secondary" style="padding:10px 14px;font-size:13px;">📋 Copy Invite Link</button>
+          </div>
+          <div id="copyFeedback" class="label-sm" style="color:#34d399;margin-top:4px;min-height:14px;"></div>
+        </div>
+        <div style="text-align:right">
+          <div class="player-count" id="lobbyCount">1 / 8 Players</div>
+          <div class="label-sm" id="lobbyTrackName" style="color:#38bdf8;margin-top:4px;">TRACK: COCONUT COVE</div>
+        </div>
+      </div>
+
+      <div id="lobbyPlayerList" class="player-list"></div>
+
+      <div class="lobby-actions">
+        <button id="addBotBtn" class="btn secondary hidden">+ Add AI Bot</button>
+        <button id="startRaceBtn" class="btn primary hidden">START 3-LAP 4D RACE</button>
+        <p id="waitingHostMsg" class="muted">Waiting for host to start the race...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4D RACE HUD & VIEWPORT -->
+  <div id="gameContainer" class="hidden">
+    <div id="threeMount"></div>
+    <div id="webglError" class="countdown hidden" style="font-size:22px;background:rgba(15,23,42,0.92);padding:24px;border-radius:16px;">⚠️ WebGL 3D is disabled in your browser settings. Enable Hardware Acceleration in Chrome/Edge settings.</div>
+
+    <div class="hud-top">
+      <div class="hud-pill" id="hudRank">POS 1/1</div>
+      <div class="hud-pill" id="hudLap">LAP 1 / 3</div>
+      <div class="hud-pill" id="hudWeather">☀️ GOLDEN SUN • CODE: -----</div>
+    </div>
+
+    <canvas id="minimapCanvas" width="160" height="120"></canvas>
+
+    <div class="hud-bottom">
+      <div class="skill-meter-box">
+        <div class="skill-label">
+          <span id="hudSkillName">SPECIAL SKILL [S]</span>
+          <span id="hudSkillPct">100%</span>
+        </div>
+        <div class="meter-track">
+          <div id="hudSkillFill" class="meter-fill" style="width:100%"></div>
+        </div>
+      </div>
+
+      <div class="powerup-box">
+        <span class="label-sm">TRACK ITEM [S]</span>
+        <div id="hudItemIcon" class="item-slot">EMPTY</div>
+      </div>
+
+      <div class="speed-box">
+        <span id="hudSpeed">0</span>
+        <small>KM/H</small>
+      </div>
+    </div>
+
+    <div id="countdownBanner" class="countdown hidden">3</div>
+
+    <!-- FINISH PODIUM OVERLAY -->
+    <div id="finishOverlay" class="overlay hidden">
+      <div class="card podium-card">
+        <h2>🏁 FINAL RACE STANDINGS</h2>
+        <div id="podiumList" class="player-list"></div>
+        <button id="backLobbyBtn" class="btn primary hidden">Return to Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
